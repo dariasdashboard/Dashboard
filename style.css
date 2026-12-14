@@ -189,3 +189,23 @@ h1 {
 .day-col .title { font-size: 13px; }
 .day-col .detail { font-size: 11px; }
 .day-col .now-line { left: 0; }
+
+
+/* rounder corners everywhere */
+.block { border-radius: 18px; }
+.day-col .block { border-radius: 14px; }
+.chip { border-radius: 16px; }
+.week-day { border-radius: 16px; }
+
+/* the darker "past" area */
+.veil { border-radius: 20px; }
+.day-col .veil {
+  border-radius: 16px;
+  background: rgba(91, 74, 63, 0.06);
+}
+
+/* phone: the shading reaches a bit past the content on both sides */
+.timeline > .veil {
+  left: -10px;
+  right: -10px;
+}
