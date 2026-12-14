@@ -209,3 +209,11 @@ h1 {
   left: -10px;
   right: -10px;
 }
+
+
+/* phone: the shading reaches the edges of the screen */
+.timeline > .veil {
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  border-radius: 0 0 20px 20px;
+}
