@@ -58,3 +58,24 @@ h1 {
 .school { background: var(--school); }
 .rowing { background: var(--rowing); }
 .other { background: var(--other); }
+
+
+.chips {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.chip {
+  flex: 1;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 0;
+  background: var(--sand);
+  color: var(--cocoa);
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+.chip.active {
+  background: var(--cocoa);
+  color: var(--cream);
+}
