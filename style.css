@@ -148,3 +148,44 @@ h1 {
   border-radius: 50%;
   background: var(--cocoa);
 }
+
+
+@media (min-width: 700px) {
+  main { max-width: 1100px; }
+}
+.week-head {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px 52px;
+}
+.week-day {
+  text-align: center;
+  padding: 9px 0;
+  border-radius: 12px;
+  background: var(--sand);
+  font-size: 13px;
+}
+.week-day.today {
+  background: var(--cocoa);
+  color: var(--cream);
+}
+.week-cols {
+  position: absolute;
+  left: 52px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  gap: 6px;
+}
+.day-col { position: relative; }
+.day-col .block {
+  left: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+.day-col .block.short { padding: 0 8px; }
+.day-col .block.short .detail { display: none; }
+.day-col .title { font-size: 13px; }
+.day-col .detail { font-size: 11px; }
+.day-col .now-line { left: 0; }
