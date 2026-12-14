@@ -1,0 +1,22 @@
+:root {
+  /* base */
+  --cream: #FAF6F0;
+  --sand: #EFE6DA;
+  --latte: #D9C7B0;
+  --cocoa: #5B4A3F;
+
+  /* countdown colours */
+  --count-far: #D9C7B0;
+  --count-blue: #C3D5E6;
+  --count-pink: #F7D6DF;
+  --count-red: #C65B66;
+
+  /* schedule categories */
+  --school: #E6D8CF;
+  --rowing: #D6DDE0;
+  --other: #D9C0BA;
+
+  /* fonts */
+  --font-heading: Georgia, serif;
+  --font-body: system-ui, -apple-system, sans-serif;
+}
