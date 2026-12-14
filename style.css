@@ -79,3 +79,72 @@ h1 {
   background: var(--cocoa);
   color: var(--cream);
 }
+
+
+.timeline {
+  position: relative;
+  margin-top: 8px;
+}
+.hour-label {
+  position: absolute;
+  left: 0;
+  width: 44px;
+  margin-top: -7px;
+  font-size: 11px;
+  opacity: 0.6;
+}
+.hour-line {
+  position: absolute;
+  left: 48px;
+  right: 0;
+  border-top: 1px solid #E6DCCD;
+}
+.block {
+  position: absolute;
+  left: 52px;
+  right: 0;
+  box-sizing: border-box;
+  border-radius: 14px;
+  padding: 9px 12px;
+  overflow: hidden;
+}
+.block .title,
+.block .detail {
+  display: block;
+}
+.block.short {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.block.school { color: var(--cocoa); }
+.block.rowing { color: #37474F; }
+.block.other { color: #5E3E39; }
+.veil {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: rgba(91, 74, 63, 0.10);
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+.now-line {
+  position: absolute;
+  left: 40px;
+  right: 0;
+  border-top: 2px solid var(--cocoa);
+  pointer-events: none;
+  z-index: 3;
+}
+.now-dot {
+  position: absolute;
+  left: -4px;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cocoa);
+}
