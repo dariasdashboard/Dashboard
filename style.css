@@ -20,3 +20,41 @@
   --font-heading: Georgia, serif;
   --font-body: system-ui, -apple-system, sans-serif;
 }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--cocoa);
+  font-family: var(--font-body);
+}
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 18px;
+}
+h1 {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 28px;
+  margin: 0 0 16px;
+}
+.row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.time {
+  min-width: 44px;
+  padding-top: 12px;
+  font-size: 12px;
+}
+.card {
+  flex: 1;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.card p { margin: 0; }
+.title { font-size: 15px; }
+.detail { font-size: 12px; opacity: 0.7; }
+.school { background: var(--school); }
+.rowing { background: var(--rowing); }
+.other { background: var(--other); }
