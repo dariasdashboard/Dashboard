@@ -269,3 +269,16 @@ h1 {
 .nav-btn svg {
   display: block;
 }
+
+
+.top .nav {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+@media (min-width: 700px) {
+  .top { flex-wrap: nowrap; }
+}
