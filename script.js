@@ -1,27 +1,30 @@
-// Weekly lessons have "day" (0 = Sunday ... 6 = Saturday).
-// One-off appointments have "date" instead ("YYYY-MM-DD").
-const lessons = [
-  { name: "Maths", day: 1, start: "08:00", end: "09:30", category: "school" },
-  { name: "Latin", day: 1, start: "10:00", end: "10:45", category: "school" },
-  { name: "Rowing", day: 1, start: "17:30", end: "19:00", category: "rowing" },
-  { name: "Dinner with friends", day: 1, start: "20:00", end: "22:00", category: "other" },
-  { name: "Biology", day: 2, start: "09:00", end: "10:30", category: "school" },
-  { name: "Rowing", day: 2, start: "17:30", end: "19:00", category: "rowing" },
-  { name: "Latin", day: 3, start: "08:00", end: "09:00", category: "school" },
-  { name: "Physics", day: 3, start: "10:00", end: "11:30", category: "school" },
-  { name: "Maths", day: 4, start: "09:00", end: "10:30", category: "school" },
-  { name: "Rowing", day: 4, start: "17:30", end: "19:00", category: "rowing" },
-  { name: "English", day: 5, start: "08:00", end: "09:30", category: "school" },
-  { name: "Haircut", date: "2026-12-18", start: "15:00", end: "16:00", category: "other" }
-];
-
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const shortNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const monthNames = ["January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"];
+const order = [1, 2, 3, 4, 5, 6, 0]; // week starts on Monday
 
 const HOUR = 56; // height of one hour in pixels
 const wide = window.matchMedia("(min-width: 700px)"); // true on iPad
+
+// ---------- saved data ----------
+// Weekly entries have "day" (0 = Sunday ... 6 = Saturday).
+// One-time entries have "date" instead ("YYYY-MM-DD").
+function loadLessons() {
+  try {
+    return JSON.parse(localStorage.getItem("lessons")) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLessons() {
+  try {
+    localStorage.setItem("lessons", JSON.stringify(lessons));
+  } catch (e) {}
+}
+
+let lessons = loadLessons();
 
 let viewDate = new Date(); // the day we are looking at
 let weekView = false;
@@ -69,7 +72,7 @@ function formatLong(d) {
   return `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-// CHANGED: calendar week number (Switzerland uses the ISO week number)
+// calendar week number (Switzerland uses the ISO week number)
 function isoWeek(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const dayNum = t.getUTCDay() || 7;
@@ -78,7 +81,7 @@ function isoWeek(d) {
   return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
 }
 
-// CHANGED: "14 – 20 December 2026"
+// "14 – 20 December 2026"
 function formatRange(a, b) {
   if (a.getMonth() === b.getMonth()) {
     return `${a.getDate()} – ${b.getDate()} ${monthNames[b.getMonth()]} ${b.getFullYear()}`;
@@ -86,7 +89,18 @@ function formatRange(a, b) {
   return `${a.getDate()} ${monthNames[a.getMonth()]} – ${b.getDate()} ${monthNames[b.getMonth()]} ${b.getFullYear()}`;
 }
 
-// everything that happens on a certain date: weekly lessons + one-offs
+// makes text safe to put into the page
+function esc(text) {
+  return String(text).replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+function newId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// everything that happens on a certain date: weekly entries + one-time entries
 function lessonsFor(d) {
   const key = dateKey(d);
   return lessons
@@ -105,27 +119,31 @@ function hourLines() {
   return html;
 }
 
-// one lesson block: position = start time, height = duration
+// one block: position = start time, height = duration
 function blockHtml(lesson) {
   const start = toHours(lesson.start);
   const end = toHours(lesson.end);
   const top = (start - rangeStart) * HOUR + 1;
   const height = (end - start) * HOUR - 3;
   const short = height < 50;
+  const note = lesson.note ? " · " + esc(lesson.note) : "";
   return `
     <div class="block ${lesson.category} ${short ? "short" : ""}" style="top:${top}px; height:${height}px">
-      <span class="title">${lesson.name}</span>
-      <span class="detail">${lesson.start}–${lesson.end}</span>
+      <span class="title">${esc(lesson.name)}</span>
+      <span class="detail">${lesson.start}–${lesson.end}${note}</span>
     </div>`;
+}
+
+function emptyText(text) {
+  return lessons.length === 0 ? "<p>Tap + to add your first entry.</p>" : `<p>${text}</p>`;
 }
 
 // ---------- DAY VIEW (iPhone) ----------
 function showDayView() {
   const key = dateKey(viewDate);
   title.textContent = dayNames[viewDate.getDay()];
-  sub.textContent = `${formatLong(viewDate)} · Week ${isoWeek(viewDate)}`; // CHANGED
+  sub.textContent = `${formatLong(viewDate)} · Week ${isoWeek(viewDate)}`;
 
-  // CHANGED: short names only, no date numbers
   buttons.style.display = "flex";
   buttons.innerHTML = weekDates()
     .map(d => `<button class="chip ${dateKey(d) === key ? "active" : ""}" onclick="selectDate('${dateKey(d)}')">${shortNames[d.getDay()]}</button>`)
@@ -134,11 +152,11 @@ function showDayView() {
   const list = lessonsFor(viewDate);
 
   if (list.length === 0) {
-    container.innerHTML = "<p>Nothing scheduled.</p>";
+    container.innerHTML = emptyText("Nothing scheduled.");
     return;
   }
 
-  // automatic range: one hour before the first lesson, one hour after the last
+  // automatic range: one hour before the first entry, one hour after the last
   rangeStart = Math.max(0, Math.floor(toHours(list[0].start)) - 1);
   rangeEnd = Math.min(24, Math.ceil(Math.max(...list.map(l => toHours(l.end)))) + 1);
 
@@ -168,12 +186,12 @@ function showWeekView() {
     offset === 1 ? "Next week" :
     offset === -1 ? "Last week" :
     `Week ${isoWeek(mon)}`;
-  sub.textContent = `Week ${isoWeek(mon)} · ${formatRange(mon, sun)}`; // CHANGED
+  sub.textContent = `Week ${isoWeek(mon)} · ${formatRange(mon, sun)}`;
   buttons.style.display = "none";
 
   const all = shown.flatMap(lessonsFor);
   if (all.length === 0) {
-    container.innerHTML = "<p>Nothing scheduled this week.</p>";
+    container.innerHTML = emptyText("Nothing scheduled this week.");
     return;
   }
 
@@ -183,7 +201,6 @@ function showWeekView() {
   const cols = `repeat(${shown.length}, 1fr)`;
   const todayKey = dateKey(new Date());
 
-  // CHANGED: full day names, no date numbers
   const head = shown
     .map(d => `<div class="week-day ${dateKey(d) === todayKey ? "today" : ""}">${dayNames[d.getDay()]}</div>`)
     .join("");
@@ -286,6 +303,109 @@ document.getElementById("today-btn").onclick = () => {
   viewDate = new Date();
   showDay();
 };
+
+// ---------- the "add entry" form ----------
+const sheet = document.getElementById("sheet");
+const sheetBg = document.getElementById("sheet-bg");
+const form = document.getElementById("lesson-form");
+const fDays = document.getElementById("f-days");
+const fError = document.getElementById("f-error");
+let formType = "weekly";
+
+// the day buttons inside the form, Monday first
+fDays.innerHTML = order
+  .map(d => `<button type="button" data-day="${d}">${shortNames[d]}</button>`)
+  .join("");
+
+// tap a day to switch it on or off
+fDays.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) b.classList.toggle("on");
+});
+
+// tap a category to select it (only one at a time)
+document.getElementById("f-cat").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  document.querySelectorAll("#f-cat button").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+});
+
+// "every week" or "one time"
+function setType(type) {
+  formType = type;
+  document.querySelectorAll("#f-type button").forEach(x => {
+    x.classList.toggle("on", x.dataset.type === type);
+  });
+  document.getElementById("f-days-wrap").hidden = type !== "weekly";
+  document.getElementById("f-date-wrap").hidden = type !== "once";
+}
+document.getElementById("f-type").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) setType(b.dataset.type);
+});
+
+function openSheet() {
+  form.reset();
+  fError.textContent = "";
+  setType("weekly");
+  document.getElementById("f-start").value = "08:00";
+  document.getElementById("f-end").value = "09:00";
+  document.getElementById("f-date").value = dateKey(viewDate);
+  fDays.querySelectorAll("button").forEach(b => {
+    b.classList.toggle("on", Number(b.dataset.day) === viewDate.getDay());
+  });
+  document.querySelectorAll("#f-cat button").forEach(b => {
+    b.classList.toggle("on", b.dataset.cat === "school");
+  });
+  sheet.classList.add("open");
+  sheetBg.classList.add("open");
+}
+
+function closeSheet() {
+  sheet.classList.remove("open");
+  sheetBg.classList.remove("open");
+}
+
+document.getElementById("add-btn").onclick = openSheet;
+document.getElementById("f-cancel").onclick = closeSheet;
+sheetBg.onclick = closeSheet;
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+
+  const name = document.getElementById("f-name").value.trim();
+  const start = document.getElementById("f-start").value;
+  const end = document.getElementById("f-end").value;
+  const note = document.getElementById("f-note").value.trim();
+  const category = document.querySelector("#f-cat button.on").dataset.cat;
+
+  if (!name) { fError.textContent = "Please enter a name."; return; }
+  if (!start || !end) { fError.textContent = "Please set a start and an end time."; return; }
+  if (toHours(end) <= toHours(start)) { fError.textContent = "The end must be after the start."; return; }
+
+  const base = { name, start, end, category, note };
+  let jumpTo = null;
+
+  if (formType === "weekly") {
+    const days = [...fDays.querySelectorAll("button.on")].map(b => Number(b.dataset.day));
+    if (days.length === 0) { fError.textContent = "Pick at least one day."; return; }
+    days.forEach(d => lessons.push({ id: newId(), ...base, day: d }));
+  } else {
+    const date = document.getElementById("f-date").value;
+    if (!date) { fError.textContent = "Please pick a date."; return; }
+    lessons.push({ id: newId(), ...base, date });
+    jumpTo = date; // show the day of the new one-time entry
+  }
+
+  saveLessons();
+  closeSheet();
+  if (jumpTo) {
+    selectDate(jumpTo);
+  } else {
+    showDay();
+  }
+});
 
 showDay();
 wide.addEventListener("change", showDay); // switches layout when you rotate the device
