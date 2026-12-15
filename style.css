@@ -282,3 +282,8 @@ h1 {
 @media (min-width: 700px) {
   .top { flex-wrap: nowrap; }
 }
+
+
+.top {
+  margin-bottom: 32px;
+}
