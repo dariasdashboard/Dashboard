@@ -10,6 +10,7 @@ const wide = window.matchMedia("(min-width: 700px)"); // true on iPad
 // ---------- saved data ----------
 // Weekly entries have "day" (0 = Sunday ... 6 = Saturday).
 // One-time entries have "date" instead ("YYYY-MM-DD").
+// All-day entries have allDay: true and no start or end.
 function loadLessons() {
   try {
     return JSON.parse(localStorage.getItem("lessons")) || [];
@@ -100,12 +101,22 @@ function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-// everything that happens on a certain date: weekly entries + one-time entries
-function lessonsFor(d) {
+// CHANGED: everything on a certain date (weekly + one-time + all-day)
+function entriesFor(d) {
   const key = dateKey(d);
-  return lessons
-    .filter(l => (l.date ? l.date === key : l.day === d.getDay()))
+  return lessons.filter(l => (l.date ? l.date === key : l.day === d.getDay()));
+}
+
+// NEW: only the entries that have a time, sorted
+function timedFor(d) {
+  return entriesFor(d)
+    .filter(l => !l.allDay)
     .sort((a, b) => a.start.localeCompare(b.start));
+}
+
+// NEW: only the all-day entries
+function allDayFor(d) {
+  return entriesFor(d).filter(l => l.allDay);
 }
 
 // the hour lines and labels
@@ -134,6 +145,12 @@ function blockHtml(lesson) {
     </div>`;
 }
 
+// NEW: the banner for an all-day entry
+function bannerHtml(entry) {
+  const note = entry.note ? " · " + esc(entry.note) : "";
+  return `<div class="allday ${entry.category}">${esc(entry.name)}${note}</div>`;
+}
+
 function emptyText(text) {
   return lessons.length === 0 ? "<p>Tap + to add your first entry.</p>" : `<p>${text}</p>`;
 }
@@ -149,23 +166,25 @@ function showDayView() {
     .map(d => `<button class="chip ${dateKey(d) === key ? "active" : ""}" onclick="selectDate('${dateKey(d)}')">${shortNames[d.getDay()]}</button>`)
     .join("");
 
-  const list = lessonsFor(viewDate);
+  const timed = timedFor(viewDate);
+  const banners = allDayFor(viewDate).map(bannerHtml).join("");
+  const bannerBlock = banners ? `<div class="allday-list">${banners}</div>` : ""; // NEW
 
-  if (list.length === 0) {
-    container.innerHTML = emptyText("Nothing scheduled.");
+  if (timed.length === 0) {
+    container.innerHTML = bannerBlock + (banners ? "" : emptyText("Nothing scheduled."));
     return;
   }
 
   // automatic range: one hour before the first entry, one hour after the last
-  rangeStart = Math.max(0, Math.floor(toHours(list[0].start)) - 1);
-  rangeEnd = Math.min(24, Math.ceil(Math.max(...list.map(l => toHours(l.end)))) + 1);
+  rangeStart = Math.max(0, Math.floor(toHours(timed[0].start)) - 1);
+  rangeEnd = Math.min(24, Math.ceil(Math.max(...timed.map(l => toHours(l.end)))) + 1);
 
   const nowLine = key === dateKey(new Date()) ? `<div class="now-line"><span class="now-dot"></span></div>` : "";
 
-  container.innerHTML = `
+  container.innerHTML = bannerBlock + `
     <div class="timeline" style="height:${(rangeEnd - rangeStart) * HOUR}px">
       ${hourLines()}
-      ${list.map(blockHtml).join("")}
+      ${timed.map(blockHtml).join("")}
       <div class="veil" data-date="${key}"></div>
       ${nowLine}
     </div>`;
@@ -178,7 +197,7 @@ function showWeekView() {
   const sun = dates[6];
 
   // Monday to Friday always, Saturday and Sunday only if something is scheduled
-  const shown = dates.filter((d, i) => i < 5 || lessonsFor(d).length > 0);
+  const shown = dates.filter((d, i) => i < 5 || entriesFor(d).length > 0);
 
   const offset = Math.round((mon - mondayOf(new Date())) / (7 * 24 * 3600 * 1000));
   title.textContent =
@@ -189,14 +208,20 @@ function showWeekView() {
   sub.textContent = `Week ${isoWeek(mon)} · ${formatRange(mon, sun)}`;
   buttons.style.display = "none";
 
-  const all = shown.flatMap(lessonsFor);
-  if (all.length === 0) {
+  if (shown.flatMap(entriesFor).length === 0) {
     container.innerHTML = emptyText("Nothing scheduled this week.");
     return;
   }
 
-  rangeStart = Math.max(0, Math.floor(Math.min(...all.map(l => toHours(l.start)))) - 1);
-  rangeEnd = Math.min(24, Math.ceil(Math.max(...all.map(l => toHours(l.end)))) + 1);
+  // CHANGED: the time range only looks at entries that have a time
+  const all = shown.flatMap(timedFor);
+  if (all.length > 0) {
+    rangeStart = Math.max(0, Math.floor(Math.min(...all.map(l => toHours(l.start)))) - 1);
+    rangeEnd = Math.min(24, Math.ceil(Math.max(...all.map(l => toHours(l.end)))) + 1);
+  } else {
+    rangeStart = 8;
+    rangeEnd = 18;
+  }
 
   const cols = `repeat(${shown.length}, 1fr)`;
   const todayKey = dateKey(new Date());
@@ -205,16 +230,22 @@ function showWeekView() {
     .map(d => `<div class="week-day ${dateKey(d) === todayKey ? "today" : ""}">${dayNames[d.getDay()]}</div>`)
     .join("");
 
+  // NEW: the row of all-day banners under the day names
+  const bannerRow = shown.some(d => allDayFor(d).length > 0)
+    ? `<div class="week-all" style="grid-template-columns:${cols}">${shown.map(d => `<div>${allDayFor(d).map(bannerHtml).join("")}</div>`).join("")}</div>`
+    : "";
+
   const columns = shown
     .map(d => {
       const key = dateKey(d);
       const nowLine = key === todayKey ? `<div class="now-line"><span class="now-dot"></span></div>` : "";
-      return `<div class="day-col">${lessonsFor(d).map(blockHtml).join("")}<div class="veil" data-date="${key}"></div>${nowLine}</div>`;
+      return `<div class="day-col">${timedFor(d).map(blockHtml).join("")}<div class="veil" data-date="${key}"></div>${nowLine}</div>`;
     })
     .join("");
 
   container.innerHTML = `
     <div class="week-head" style="grid-template-columns:${cols}">${head}</div>
+    ${bannerRow}
     <div class="timeline" style="height:${(rangeEnd - rangeStart) * HOUR}px">
       ${hourLines()}
       <div class="week-cols" style="grid-template-columns:${cols}">${columns}</div>
@@ -311,6 +342,7 @@ const form = document.getElementById("lesson-form");
 const fDays = document.getElementById("f-days");
 const fError = document.getElementById("f-error");
 let formType = "weekly";
+let formAllDay = false; // NEW
 
 // the day buttons inside the form, Monday first
 fDays.innerHTML = order
@@ -345,10 +377,24 @@ document.getElementById("f-type").addEventListener("click", e => {
   if (b) setType(b.dataset.type);
 });
 
+// NEW: "at a time" or "all day"
+function setAllDay(on) {
+  formAllDay = on;
+  document.querySelectorAll("#f-allday button").forEach(x => {
+    x.classList.toggle("on", (x.dataset.all === "yes") === on);
+  });
+  document.getElementById("f-times").hidden = on;
+}
+document.getElementById("f-allday").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b) setAllDay(b.dataset.all === "yes");
+});
+
 function openSheet() {
   form.reset();
   fError.textContent = "";
   setType("weekly");
+  setAllDay(false); // NEW
   document.getElementById("f-start").value = "08:00";
   document.getElementById("f-end").value = "09:00";
   document.getElementById("f-date").value = dateKey(viewDate);
@@ -375,16 +421,23 @@ form.addEventListener("submit", e => {
   e.preventDefault();
 
   const name = document.getElementById("f-name").value.trim();
-  const start = document.getElementById("f-start").value;
-  const end = document.getElementById("f-end").value;
   const note = document.getElementById("f-note").value.trim();
   const category = document.querySelector("#f-cat button.on").dataset.cat;
 
   if (!name) { fError.textContent = "Please enter a name."; return; }
-  if (!start || !end) { fError.textContent = "Please set a start and an end time."; return; }
-  if (toHours(end) <= toHours(start)) { fError.textContent = "The end must be after the start."; return; }
 
-  const base = { name, start, end, category, note };
+  // CHANGED: all-day entries have no start or end
+  let base;
+  if (formAllDay) {
+    base = { name, category, note, allDay: true };
+  } else {
+    const start = document.getElementById("f-start").value;
+    const end = document.getElementById("f-end").value;
+    if (!start || !end) { fError.textContent = "Please set a start and an end time."; return; }
+    if (toHours(end) <= toHours(start)) { fError.textContent = "The end must be after the start."; return; }
+    base = { name, start, end, category, note };
+  }
+
   let jumpTo = null;
 
   if (formType === "weekly") {
