@@ -245,3 +245,27 @@ h1 {
 .nav-btn:active {
   background: var(--latte);
 }
+
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav .nav-btn {
+  box-sizing: border-box;
+  flex: none;
+  align-self: center;
+  height: 40px;
+  min-width: 40px;
+  margin: 0;
+  padding: 0 16px;
+  line-height: 1;
+}
+.nav .nav-btn.round {
+  width: 40px;
+  padding: 0;
+}
+.nav-btn svg {
+  display: block;
+}
