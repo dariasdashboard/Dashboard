@@ -708,3 +708,21 @@ function deleteEntry() {
 showDay();
 wide.addEventListener("change", () => showDay()); // switches layout when you rotate the device
 setInterval(updateNow, 60000); // move the "now" line every minute
+
+// ---------- offline use ----------
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
+}
+
+// when you come back to the app, move to today if a new day has started
+let lastTodayKey = dateKey(new Date());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (dateKey(new Date()) !== lastTodayKey) {
+    lastTodayKey = dateKey(new Date());
+    viewDate = new Date();
+    showDay();
+  } else {
+    updateNow();
+  }
+});
