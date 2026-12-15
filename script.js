@@ -1,4 +1,5 @@
-// Each lesson: name, day (0 = Sunday ... 6 = Saturday), start, end, category
+// Weekly lessons have "day" (0 = Sunday ... 6 = Saturday).
+// One-off appointments have "date" instead ("YYYY-MM-DD").
 const lessons = [
   { name: "Maths", day: 1, start: "08:00", end: "09:30", category: "school" },
   { name: "Latin", day: 1, start: "10:00", end: "10:45", category: "school" },
@@ -10,24 +11,32 @@ const lessons = [
   { name: "Physics", day: 3, start: "10:00", end: "11:30", category: "school" },
   { name: "Maths", day: 4, start: "09:00", end: "10:30", category: "school" },
   { name: "Rowing", day: 4, start: "17:30", end: "19:00", category: "rowing" },
-  { name: "English", day: 5, start: "08:00", end: "09:30", category: "school" }
+  { name: "English", day: 5, start: "08:00", end: "09:30", category: "school" },
+  { name: "Haircut", date: "2026-12-18", start: "15:00", end: "16:00", category: "other" }
 ];
 
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const shortNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const order = [1, 2, 3, 4, 5, 6, 0]; // week starts on Monday
+const monthNames = ["January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"];
 
 const HOUR = 56; // height of one hour in pixels
-const today = new Date().getDay();
 const wide = window.matchMedia("(min-width: 700px)"); // true on iPad
-let selectedDay = today;
+
+let viewDate = new Date(); // the day we are looking at
 let weekView = false;
 let rangeStart = 0;
 let rangeEnd = 0;
 
 const title = document.getElementById("day-title");
+const sub = document.getElementById("day-sub");
 const buttons = document.getElementById("day-buttons");
 const container = document.getElementById("schedule");
+
+// ---------- helpers ----------
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
 
 // "10:45" becomes 10.75
 function toHours(time) {
@@ -35,18 +44,37 @@ function toHours(time) {
   return h + m / 60;
 }
 
-function pad(n) {
-  return String(n).padStart(2, "0");
+// a date becomes text like "2026-12-18"
+function dateKey(d) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function nowInHours() {
-  const d = new Date();
-  return d.getHours() + d.getMinutes() / 60;
+function addDays(d, n) {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
 }
 
-// position in the week: Monday = 0 ... Sunday = 6
-function weekPos(d) {
-  return (d + 6) % 7;
+function mondayOf(d) {
+  return addDays(d, -((d.getDay() + 6) % 7));
+}
+
+// the 7 dates of the week we are looking at, Monday first
+function weekDates() {
+  const mon = mondayOf(viewDate);
+  return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(mon, i));
+}
+
+function formatLong(d) {
+  return `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+// everything that happens on a certain date: weekly lessons + one-offs
+function lessonsFor(d) {
+  const key = dateKey(d);
+  return lessons
+    .filter(l => (l.date ? l.date === key : l.day === d.getDay()))
+    .sort((a, b) => a.start.localeCompare(b.start));
 }
 
 // the hour lines and labels
@@ -76,15 +104,16 @@ function blockHtml(lesson) {
 
 // ---------- DAY VIEW (iPhone) ----------
 function showDayView() {
-  title.textContent = dayNames[selectedDay];
+  const key = dateKey(viewDate);
+  title.textContent = dayNames[viewDate.getDay()];
+  sub.textContent = formatLong(viewDate);
+
   buttons.style.display = "flex";
-  buttons.innerHTML = order
-    .map(d => `<button class="chip ${d === selectedDay ? "active" : ""}" onclick="selectDay(${d})">${shortNames[d]}</button>`)
+  buttons.innerHTML = weekDates()
+    .map(d => `<button class="chip ${dateKey(d) === key ? "active" : ""}" onclick="selectDate('${dateKey(d)}')"><span>${shortNames[d.getDay()]}</span><small>${d.getDate()}</small></button>`)
     .join("");
 
-  const list = lessons
-    .filter(lesson => lesson.day === selectedDay)
-    .sort((a, b) => a.start.localeCompare(b.start));
+  const list = lessonsFor(viewDate);
 
   if (list.length === 0) {
     container.innerHTML = "<p>Nothing scheduled.</p>";
@@ -95,43 +124,56 @@ function showDayView() {
   rangeStart = Math.max(0, Math.floor(toHours(list[0].start)) - 1);
   rangeEnd = Math.min(24, Math.ceil(Math.max(...list.map(l => toHours(l.end)))) + 1);
 
+  const nowLine = key === dateKey(new Date()) ? `<div class="now-line"><span class="now-dot"></span></div>` : "";
+
   container.innerHTML = `
     <div class="timeline" style="height:${(rangeEnd - rangeStart) * HOUR}px">
       ${hourLines()}
       ${list.map(blockHtml).join("")}
-      <div class="veil" data-day="${selectedDay}"></div>
-      <div class="now-line"><span class="now-dot"></span></div>
+      <div class="veil" data-date="${key}"></div>
+      ${nowLine}
     </div>`;
 }
 
 // ---------- WEEK VIEW (iPad) ----------
 function showWeekView() {
-  title.textContent = "This week";
-  buttons.style.display = "none";
+  const dates = weekDates();
+  const mon = dates[0];
+  const sun = dates[6];
 
   // Monday to Friday always, Saturday and Sunday only if something is scheduled
-  const days = order.filter(d => (d >= 1 && d <= 5) || lessons.some(l => l.day === d));
-  const all = lessons.filter(l => days.includes(l.day));
+  const shown = dates.filter((d, i) => i < 5 || lessonsFor(d).length > 0);
 
+  const offset = Math.round((mon - mondayOf(new Date())) / (7 * 24 * 3600 * 1000));
+  title.textContent =
+    offset === 0 ? "This week" :
+    offset === 1 ? "Next week" :
+    offset === -1 ? "Last week" :
+    `Week of ${mon.getDate()} ${monthNames[mon.getMonth()]}`;
+  sub.textContent = `${mon.getDate()} ${monthNames[mon.getMonth()]} – ${formatLong(sun)}`;
+  buttons.style.display = "none";
+
+  const all = shown.flatMap(lessonsFor);
   if (all.length === 0) {
-    container.innerHTML = "<p>Nothing scheduled.</p>";
+    container.innerHTML = "<p>Nothing scheduled this week.</p>";
     return;
   }
 
   rangeStart = Math.max(0, Math.floor(Math.min(...all.map(l => toHours(l.start)))) - 1);
   rangeEnd = Math.min(24, Math.ceil(Math.max(...all.map(l => toHours(l.end)))) + 1);
 
-  const cols = `repeat(${days.length}, 1fr)`;
+  const cols = `repeat(${shown.length}, 1fr)`;
+  const todayKey = dateKey(new Date());
 
-  const head = days
-    .map(d => `<div class="week-day ${d === today ? "today" : ""}">${shortNames[d]}</div>`)
+  const head = shown
+    .map(d => `<div class="week-day ${dateKey(d) === todayKey ? "today" : ""}">${shortNames[d.getDay()]}<small>${d.getDate()}</small></div>`)
     .join("");
 
-  const columns = days
+  const columns = shown
     .map(d => {
-      const list = lessons.filter(l => l.day === d).sort((a, b) => a.start.localeCompare(b.start));
-      const nowLine = d === today ? `<div class="now-line"><span class="now-dot"></span></div>` : "";
-      return `<div class="day-col">${list.map(blockHtml).join("")}<div class="veil" data-day="${d}"></div>${nowLine}</div>`;
+      const key = dateKey(d);
+      const nowLine = key === todayKey ? `<div class="now-line"><span class="now-dot"></span></div>` : "";
+      return `<div class="day-col">${lessonsFor(d).map(blockHtml).join("")}<div class="veil" data-date="${key}"></div>${nowLine}</div>`;
     })
     .join("");
 
@@ -144,6 +186,13 @@ function showWeekView() {
 }
 
 // ---------- shared ----------
+function containsToday() {
+  const todayKey = dateKey(new Date());
+  return weekView
+    ? weekDates().some(d => dateKey(d) === todayKey)
+    : dateKey(viewDate) === todayKey;
+}
+
 function showDay() {
   weekView = wide.matches;
   if (weekView) {
@@ -152,7 +201,7 @@ function showDay() {
     showDayView();
   }
   updateNow();
-  if (weekView || selectedDay === today) {
+  if (containsToday()) {
     scrollToNow();
   } else {
     window.scrollTo(0, 0);
@@ -161,25 +210,26 @@ function showDay() {
 
 // darker past and the "now" line
 function updateNow() {
-  const now = nowInHours();
+  const nowDate = new Date();
+  const todayKey = dateKey(nowDate);
+  const now = nowDate.getHours() + nowDate.getMinutes() / 60;
   const total = (rangeEnd - rangeStart) * HOUR;
   const y = Math.min(Math.max((now - rangeStart) * HOUR, 0), total);
 
   document.querySelectorAll(".veil").forEach(veil => {
-    const d = Number(veil.dataset.day);
+    const key = veil.dataset.date;
     let h = 0;
-    if (d === today) {
+    if (key === todayKey) {
       h = y; // today: darker up to now
-    } else if (weekView && weekPos(d) < weekPos(today)) {
-      h = total; // earlier days this week: fully darker
+    } else if (key < todayKey) {
+      h = total; // days that are over: fully darker
     }
     veil.style.height = h + "px";
     veil.style.display = h > 0 ? "block" : "none";
   });
 
   document.querySelectorAll(".now-line").forEach(line => {
-    const show = (weekView || selectedDay === today) && now >= rangeStart && now <= rangeEnd;
-    line.style.display = show ? "block" : "none";
+    line.style.display = now >= rangeStart && now <= rangeEnd ? "block" : "none";
     line.style.top = y + "px";
   });
 }
@@ -191,14 +241,32 @@ function scrollToNow() {
     window.scrollTo(0, 0);
     return;
   }
-  const y = timeline.getBoundingClientRect().top + window.scrollY + (nowInHours() - rangeStart) * HOUR;
+  const d = new Date();
+  const now = d.getHours() + d.getMinutes() / 60;
+  const y = timeline.getBoundingClientRect().top + window.scrollY + (now - rangeStart) * HOUR;
   window.scrollTo({ top: y - window.innerHeight / 2, behavior: "smooth" });
 }
 
-function selectDay(day) {
-  selectedDay = day;
+// "2026-12-18" becomes a date again
+function selectDate(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  viewDate = new Date(y, m - 1, d);
   showDay();
 }
+
+// arrows: one day on iPhone, one week on iPad
+document.getElementById("prev").onclick = () => {
+  viewDate = addDays(viewDate, weekView ? -7 : -1);
+  showDay();
+};
+document.getElementById("next").onclick = () => {
+  viewDate = addDays(viewDate, weekView ? 7 : 1);
+  showDay();
+};
+document.getElementById("today-btn").onclick = () => {
+  viewDate = new Date();
+  showDay();
+};
 
 showDay();
 wide.addEventListener("change", showDay); // switches layout when you rotate the device
