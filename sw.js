@@ -1,5 +1,5 @@
-const CACHE = "dashboard-v1";
-const FILES = ["./", "index.html", "style.css", "script.js", "manifest.json", "apple-touch-icon.png", "icon-512.png"];
+const CACHE = "dashboard-v2";
+const FILES = ["./", "index.html", "style.css", "script.js", "firebase-config.js", "manifest.json", "apple-touch-icon.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(
@@ -17,6 +17,9 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  // only handle our own files and the Firebase scripts; leave all other traffic alone
+  if (url.origin !== location.origin && url.hostname !== "www.gstatic.com") return;
   e.respondWith(
     fetch(new Request(e.request.url, { cache: "no-store" }))
       .then(res => {
