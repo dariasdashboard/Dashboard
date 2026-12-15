@@ -273,8 +273,8 @@ h1 {
 
 .top .nav {
   display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
+  flex-direction: r;
+  flex-wrap: nowra;
   align-items: center;
   gap: 6px;
   flex: none;
@@ -286,4 +286,7 @@ h1 {
 
 .top {
   margin-bottom: 32px;
+}
+.top {
+  margin-bottom: 24px;
 }
