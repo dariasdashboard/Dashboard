@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard</title>
-  <link rel="stylesheet" href="style.css">
+  <script>
+    // While we are building: always load the newest design file
+    document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');
+  </script>
 </head>
 <body>
   <main>
@@ -26,6 +29,9 @@
     <div id="day-buttons" class="chips"></div>
     <div id="schedule"></div>
   </main>
-  <script src="script.js"></script>
+  <script>
+    // While we are building: always load the newest code file
+    document.write('<script src="script.js?v=' + Date.now() + '"><\/script>');
+  </script>
 </body>
 </html>
