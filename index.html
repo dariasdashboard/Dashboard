@@ -34,7 +34,8 @@
   <div id="sheet-bg" class="sheet-bg"></div>
   <div id="sheet" class="sheet">
     <form id="lesson-form">
-      <h2>New entry</h2>
+      <h2 id="f-title">New entry</h2>
+      <p id="f-meta" class="meta" hidden></p>
 
       <label>Name
         <input id="f-name" type="text" placeholder="e.g. Maths">
@@ -55,7 +56,7 @@
           <input id="f-date" type="date">
         </label>
       </div>
-      
+
       <div id="f-allday" class="seg">
         <button type="button" data-all="no" class="on">At a time</button>
         <button type="button" data-all="yes">All day</button>
@@ -83,11 +84,15 @@
 
       <p id="f-error" class="error"></p>
       <div class="actions">
+        <button type="button" id="f-delete" class="btn danger" hidden>Delete</button>
         <button type="button" id="f-cancel" class="btn">Cancel</button>
         <button type="submit" class="btn primary">Save</button>
       </div>
     </form>
   </div>
+
+  <div id="dlg-bg" class="sheet-bg"></div>
+  <div id="dlg" class="sheet"></div>
 
   <script>
     // While we are building: always load the newest code file
