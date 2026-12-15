@@ -69,6 +69,23 @@ function formatLong(d) {
   return `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+// CHANGED: calendar week number (Switzerland uses the ISO week number)
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
+}
+
+// CHANGED: "14 – 20 December 2026"
+function formatRange(a, b) {
+  if (a.getMonth() === b.getMonth()) {
+    return `${a.getDate()} – ${b.getDate()} ${monthNames[b.getMonth()]} ${b.getFullYear()}`;
+  }
+  return `${a.getDate()} ${monthNames[a.getMonth()]} – ${b.getDate()} ${monthNames[b.getMonth()]} ${b.getFullYear()}`;
+}
+
 // everything that happens on a certain date: weekly lessons + one-offs
 function lessonsFor(d) {
   const key = dateKey(d);
@@ -106,11 +123,12 @@ function blockHtml(lesson) {
 function showDayView() {
   const key = dateKey(viewDate);
   title.textContent = dayNames[viewDate.getDay()];
-  sub.textContent = formatLong(viewDate);
+  sub.textContent = `${formatLong(viewDate)} · Week ${isoWeek(viewDate)}`; // CHANGED
 
+  // CHANGED: short names only, no date numbers
   buttons.style.display = "flex";
   buttons.innerHTML = weekDates()
-    .map(d => `<button class="chip ${dateKey(d) === key ? "active" : ""}" onclick="selectDate('${dateKey(d)}')"><span>${shortNames[d.getDay()]}</span><small>${d.getDate()}</small></button>`)
+    .map(d => `<button class="chip ${dateKey(d) === key ? "active" : ""}" onclick="selectDate('${dateKey(d)}')">${shortNames[d.getDay()]}</button>`)
     .join("");
 
   const list = lessonsFor(viewDate);
@@ -149,8 +167,8 @@ function showWeekView() {
     offset === 0 ? "This week" :
     offset === 1 ? "Next week" :
     offset === -1 ? "Last week" :
-    `Week of ${mon.getDate()} ${monthNames[mon.getMonth()]}`;
-  sub.textContent = `${mon.getDate()} ${monthNames[mon.getMonth()]} – ${formatLong(sun)}`;
+    `Week ${isoWeek(mon)}`;
+  sub.textContent = `Week ${isoWeek(mon)} · ${formatRange(mon, sun)}`; // CHANGED
   buttons.style.display = "none";
 
   const all = shown.flatMap(lessonsFor);
@@ -165,8 +183,9 @@ function showWeekView() {
   const cols = `repeat(${shown.length}, 1fr)`;
   const todayKey = dateKey(new Date());
 
+  // CHANGED: full day names, no date numbers
   const head = shown
-    .map(d => `<div class="week-day ${dateKey(d) === todayKey ? "today" : ""}">${shortNames[d.getDay()]}<small>${d.getDate()}</small></div>`)
+    .map(d => `<div class="week-day ${dateKey(d) === todayKey ? "today" : ""}">${dayNames[d.getDay()]}</div>`)
     .join("");
 
   const columns = shown
