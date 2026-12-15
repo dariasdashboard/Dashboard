@@ -145,10 +145,9 @@ function blockHtml(lesson) {
     </div>`;
 }
 
-// NEW: the banner for an all-day entry
 function bannerHtml(entry) {
-  const note = entry.note ? " · " + esc(entry.note) : "";
-  return `<div class="allday ${entry.category}">${esc(entry.name)}${note}</div>`;
+  const note = entry.note ? `<span class="allday-note">${esc(entry.note)}</span>` : "";
+  return `<div class="allday ${entry.category}"><span>${esc(entry.name)}</span>${note}</div>`;
 }
 
 function emptyText(text) {
