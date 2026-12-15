@@ -448,3 +448,56 @@ h1 {
   opacity: 0.7;
   margin-top: 1px;
 }
+
+
+.block, .allday {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.meta {
+  font-size: 13px;
+  opacity: 0.65;
+  margin: -8px 0 14px;
+}
+.btn.danger { color: var(--count-red); }
+.sheet .q {
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 0 0 14px;
+}
+.op {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 18px;
+  padding: 14px 12px;
+  margin-bottom: 8px;
+  background: var(--sand);
+  color: var(--cocoa);
+  font-family: var(--font-body);
+  font-size: 15px;
+  text-align: center;
+}
+.op small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+.op.on { background: var(--cocoa); color: var(--cream); }
+.op.danger-soft { background: #E8AEBE; color: #5B2A38; }
+.op.danger { background: var(--count-red); color: #fff; }
+.cn {
+  display: block;
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--cocoa);
+  font-family: var(--font-body);
+  font-size: 15px;
+  padding: 10px 0;
+  opacity: 0.75;
+}
+#dlg-bg { z-index: 20; }
+#dlg { z-index: 21; }
