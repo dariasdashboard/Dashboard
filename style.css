@@ -419,3 +419,24 @@ h1 {
   min-height: 18px;
   margin: 0 0 8px;
 }
+
+.allday {
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.allday.school { color: var(--cocoa); }
+.allday.rowing { color: #37474F; }
+.allday.other { color: #5E3E39; }
+.allday-list { margin-bottom: 14px; }
+.week-all {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px 52px;
+}
+.week-all .allday {
+  padding: 6px 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
