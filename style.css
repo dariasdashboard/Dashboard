@@ -217,3 +217,31 @@ h1 {
   right: calc(50% - 50vw);
   border-radius: 0 0 20px 20px;
 }
+
+
+.top {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.nav {
+  align-items: center;
+}
+.nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  min-width: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--sand); /* same colour as the day buttons */
+  color: var(--cocoa);
+  font-size: 14px;
+}
+.nav-btn.round {
+  width: 40px;
+  padding: 0;
+}
+.nav-btn:active {
+  background: var(--latte);
+}
