@@ -29,6 +29,61 @@
     <div id="day-buttons" class="chips"></div>
     <div id="schedule"></div>
   </main>
+
+  <button id="add-btn" class="add-btn" aria-label="Add entry">+</button>
+  <div id="sheet-bg" class="sheet-bg"></div>
+  <div id="sheet" class="sheet">
+    <form id="lesson-form">
+      <h2>New entry</h2>
+
+      <label>Name
+        <input id="f-name" type="text" placeholder="e.g. Maths">
+      </label>
+
+      <div id="f-type" class="seg">
+        <button type="button" data-type="weekly" class="on">Every week</button>
+        <button type="button" data-type="once">One time</button>
+      </div>
+
+      <div id="f-days-wrap">
+        <p class="lbl">Days</p>
+        <div id="f-days" class="seg"></div>
+      </div>
+
+      <div id="f-date-wrap" hidden>
+        <label>Date
+          <input id="f-date" type="date">
+        </label>
+      </div>
+
+      <div class="times">
+        <label>Start
+          <input id="f-start" type="time">
+        </label>
+        <label>End
+          <input id="f-end" type="time">
+        </label>
+      </div>
+
+      <p class="lbl">Category</p>
+      <div id="f-cat" class="seg">
+        <button type="button" data-cat="school" class="on">School</button>
+        <button type="button" data-cat="rowing">Rowing</button>
+        <button type="button" data-cat="other">Other</button>
+      </div>
+
+      <label>Note (optional)
+        <input id="f-note" type="text" placeholder="e.g. Room 204">
+      </label>
+
+      <p id="f-error" class="error"></p>
+      <div class="actions">
+        <button type="button" id="f-cancel" class="btn">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+
   <script>
     // While we are building: always load the newest code file
     document.write('<script src="script.js?v=' + Date.now() + '"><\/script>');
